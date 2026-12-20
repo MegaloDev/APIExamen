@@ -1,0 +1,17 @@
+{
+  "info": {"name": "Examen — École de Formation — Simeon", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [
+    {"key":"base_url","value":"http://localhost:5000/api/v1"},
+    {"key":"token","value":""}, {"key":"student_id","value":""},
+    {"key":"course_id","value":""}, {"key":"enrollment_id","value":""}
+  ],
+  "item": [
+    {"name":"Auth","item":[{"name":"Login","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"url":"{{base_url}}/auth/login","body":{"mode":"raw","raw":"{\"email\":\"admin@ecole.test\",\"password\":\"Examen2027!\"}"}},"event":[{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));","pm.test('Token returned', () => { const j=pm.response.json(); pm.expect(j.data.token).to.be.a('string'); pm.collectionVariables.set('token', j.data.token); });"]}}]}]},
+    {"name":"Students","item":[{"name":"List students","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/students?page=1&per_page=15"},"event":[{"listen":"test","script":{"exec":["pm.test('Status 200',()=>pm.response.to.have.status(200));","pm.test('Pagination metadata exists',()=>pm.expect(pm.response.json().meta).to.have.property('total'));"]}}]}]},
+    {"name":"Courses","item":[{"name":"List courses","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/courses?sort=price"},"event":[{"listen":"test","script":{"exec":["pm.test('Status 200',()=>pm.response.to.have.status(200));","pm.test('Data is an array',()=>pm.expect(pm.response.json().data).to.be.an('array'));"]}}]}]},
+    {"name":"Instructors","item":[{"name":"List instructors","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/instructors"},"event":[{"listen":"test","script":{"exec":["pm.test('Status 200',()=>pm.response.to.have.status(200));","pm.test('Data is an array',()=>pm.expect(pm.response.json().data).to.be.an('array'));"]}}]}]},
+    {"name":"Enrollments","item":[{"name":"List enrollments","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/enrollments?status=active"},"event":[{"listen":"test","script":{"exec":["pm.test('Status 200',()=>pm.response.to.have.status(200));","pm.test('Data is an array',()=>pm.expect(pm.response.json().data).to.be.an('array'));"]}}]}]},
+    {"name":"IA","item":[{"name":"Get course description","request":{"method":"GET","url":"{{base_url}}/courses/{{course_id}}/description"},"event":[{"listen":"test","script":{"exec":["pm.test('Description endpoint responds',()=>pm.expect([200,404]).to.include(pm.response.code));","pm.test('Response has success field',()=>pm.expect(pm.response.json()).to.have.property('success'));"]}}]}]},
+    {"name":"Webhooks","item":[{"name":"Invalid signature rejected","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"X-Webhook-Signature","value":"sha256=0000000000000000000000000000000000000000000000000000000000000000"}],"url":"{{base_url}}/webhooks/payment","body":{"mode":"raw","raw":"{\"event\":\"payment.succeeded\",\"enrollment_id\":\"000000000000000000000000\"}"}},"event":[{"listen":"test","script":{"exec":["pm.test('Invalid signature gives 401',()=>pm.response.to.have.status(401));","pm.test('Failure envelope',()=>pm.expect(pm.response.json().success).to.eql(false));"]}}]}]}
+  ]
+}
