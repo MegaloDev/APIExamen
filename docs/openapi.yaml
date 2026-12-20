@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: API École de Formation
+  version: 1.0.0
+  description: API REST de gestion des étudiants, formateurs, cours et inscriptions.
+servers:
+  - url: http://localhost:5000/api/v1
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Connexion et génération du JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, password], properties: {email: {type: string, format: email}, password: {type: string}}}
+      responses:
+        '200': {description: Connexion réussie}
+        '401': {description: Identifiants incorrects}
+        '422': {description: Champs manquants}
+  /students:
+    get:
+      tags: [Students]
+      security: [{BearerAuth: []}]
+      summary: Liste paginée et filtre par nom
+      parameters:
+        - {in: query, name: page, schema: {type: integer, default: 1}}
+        - {in: query, name: per_page, schema: {type: integer, default: 15}}
+        - {in: query, name: name, schema: {type: string}}
+      responses: {'200': {description: Liste des étudiants}, '401': {description: Non authentifié}}
+    post:
+      tags: [Students]
+      security: [{BearerAuth: []}]
+      summary: Créer un étudiant
+      requestBody: {$ref: '#/components/requestBodies/StudentInput'}
+      responses: {'201': {description: Créé}, '422': {description: Validation}}
+  /students/{id}:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      tags: [Students]
+      security: [{BearerAuth: []}]
+      summary: Étudiant avec ses inscriptions
+      responses: {'200': {description: Détail}, '404': {description: Introuvable}}
+    put:
+      tags: [Students]
+      security: [{BearerAuth: []}]
+      summary: Modifier un étudiant
+      requestBody: {$ref: '#/components/requestBodies/StudentInput'}
+      responses: {'200': {description: Modifié}, '404': {description: Introuvable}, '422': {description: Validation}}
+    delete:
+      tags: [Students]
+      security: [{BearerAuth: []}]
+      summary: Supprimer un étudiant
+      responses: {'204': {description: Supprimé}, '404': {description: Introuvable}}
+  /courses:
+    get:
+      tags: [Courses]
+      security: [{BearerAuth: []}]
+      summary: Liste des cours avec filtre formateur et tri par prix
+      parameters:
+        - {in: query, name: instructor_id, schema: {type: string}}
+        - {in: query, name: sort, schema: {type: string, enum: [price, '-price']}}
+        - {in: query, name: page, schema: {type: integer}}
+        - {in: query, name: per_page, schema: {type: integer}}
+      responses: {'200': {description: Liste}}
+    post:
+      tags: [Courses]
+      security: [{BearerAuth: []}]
+      summary: Créer un cours
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CourseInput'}}}}
+      responses: {'201': {description: Créé}, '404': {description: Formateur absent}, '422': {description: Validation}}
+  /courses/{id}:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      tags: [Courses]
+      security: [{BearerAuth: []}]
+      summary: Cours avec formateur et nombre d'inscriptions
+      responses: {'200': {description: Détail}, '404': {description: Introuvable}}
+    put:
+      tags: [Courses]
+      security: [{BearerAuth: []}]
+      summary: Modifier un cours
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CourseInput'}}}}
+      responses: {'200': {description: Modifié}, '404': {description: Introuvable}, '422': {description: Validation}}
+    delete:
+      tags: [Courses]
+      security: [{BearerAuth: []}]
+      summary: Supprimer un cours (refus si inscriptions actives)
+      responses: {'204': {description: Supprimé}, '404': {description: Introuvable}, '409': {description: Inscriptions actives}}
+  /courses/{id}/generate-description:
+    post:
+      tags: [IA]
+      security: [{BearerAuth: []}]
+      summary: Générer et enregistrer une description marketing IA
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses: {'200': {description: Description créée ou existante}, '404': {description: Cours/formateur absent}, '503': {description: Fournisseur IA indisponible}}
+  /courses/{id}/description:
+    get:
+      tags: [IA]
+      summary: Lire la description IA sans authentification
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses: {'200': {description: Description}, '404': {description: Cours ou description absente}}
+  /instructors:
+    get:
+      tags: [Instructors]
+      security: [{BearerAuth: []}]
+      summary: Liste des formateurs
+      responses: {'200': {description: Liste}}
+    post:
+      tags: [Instructors]
+      security: [{BearerAuth: []}]
+      summary: Créer un formateur
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/InstructorInput'}}}}
+      responses: {'201': {description: Créé}, '422': {description: Validation}}
+  /enrollments:
+    get:
+      tags: [Enrollments]
+      security: [{BearerAuth: []}]
+      summary: Liste filtrable des inscriptions
+      parameters:
+        - {in: query, name: status, schema: {type: string, enum: [pending, active, completed]}}
+        - {in: query, name: payment_status, schema: {type: string, enum: [unpaid, paid]}}
+      responses: {'200': {description: Liste}}
+    post:
+      tags: [Enrollments]
+      security: [{BearerAuth: []}]
+      summary: Inscrire un étudiant à un cours
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [student_id, course_id], properties: {student_id: {type: string}, course_id: {type: string}}}}}}
+      responses: {'201': {description: Créée}, '404': {description: Étudiant ou cours absent}, '409': {description: Doublon}}
+  /enrollments/{id}/complete:
+    patch:
+      tags: [Enrollments]
+      security: [{BearerAuth: []}]
+      summary: Marquer une inscription comme terminée
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses: {'200': {description: Terminée}, '404': {description: Introuvable}}
+  /webhooks/payment:
+    post:
+      tags: [Webhooks]
+      summary: Webhook paiement signé HMAC-SHA256
+      description: En-tête X-Webhook-Signature = sha256=<hex HMAC du corps brut>. Sans JWT.
+      parameters: [{in: header, name: X-Webhook-Signature, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {event: {type: string, example: payment.succeeded}, enrollment_id: {type: string}}}}}}
+      responses: {'200': {description: Événement reçu}, '401': {description: Signature invalide}, '404': {description: Inscription absente}}
+components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    id: {in: path, name: id, required: true, schema: {type: string}, description: Identifiant MongoDB}
+  requestBodies:
+    StudentInput:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/StudentInput'}
+  schemas:
+    Student:
+      type: object
+      properties: {id: {type: string}, name: {type: string}, email: {type: string}, phone: {type: string}, enrolled_at: {type: string, format: date-time}, created_at: {type: string, format: date-time}}
+    StudentInput:
+      type: object
+      required: [name, email, phone]
+      properties: {name: {type: string}, email: {type: string, format: email}, phone: {type: string}}
+    Instructor:
+      type: object
+      properties: {id: {type: string}, name: {type: string}, email: {type: string}, specialty: {type: string}, created_at: {type: string, format: date-time}}
+    InstructorInput:
+      type: object
+      required: [name, email, specialty]
+      properties: {name: {type: string}, email: {type: string, format: email}, specialty: {type: string}}
+    Course:
+      type: object
+      properties: {id: {type: string}, title: {type: string}, description: {type: string}, price: {type: number}, duration_hours: {type: integer}, instructor_id: {type: string}, created_at: {type: string, format: date-time}}
+    CourseInput:
+      type: object
+      required: [title, price, duration_hours, instructor_id]
+      properties: {title: {type: string}, description: {type: string}, price: {type: number, minimum: 0}, duration_hours: {type: integer, minimum: 1}, instructor_id: {type: string}}
+    Enrollment:
+      type: object
+      properties: {id: {type: string}, student_id: {type: string}, course_id: {type: string}, status: {type: string, enum: [pending, active, completed]}, payment_status: {type: string, enum: [unpaid, paid]}, created_at: {type: string, format: date-time}}
+    ErrorResponse:
+      type: object
+      properties: {success: {type: boolean, example: false}, data: {nullable: true}, message: {type: string}, details: {type: array, items: {type: object}}}
