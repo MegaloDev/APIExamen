@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as c from '../controllers/controllers.js';
+import { paymentWebhook } from '../controllers/webhook.js';
+import { authenticate } from '../middlewares/auth.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+const router=Router();
+const auth=authenticate, wrap=asyncHandler;
+router.post('/auth/login',wrap(c.login));
+router.get('/students',auth,wrap(c.listStudents)); router.post('/students',auth,wrap(c.createStudent)); router.get('/students/:id',auth,wrap(c.getStudent)); router.put('/students/:id',auth,wrap(c.updateStudent)); router.delete('/students/:id',auth,wrap(c.deleteStudent));
+router.get('/courses',auth,wrap(c.listCourses)); router.post('/courses',auth,wrap(c.createCourse)); router.get('/courses/:id',auth,wrap(c.getCourse)); router.put('/courses/:id',auth,wrap(c.updateCourse)); router.delete('/courses/:id',auth,wrap(c.deleteCourse));
+router.post('/courses/:id/generate-description',auth,wrap(c.generateDescription)); router.get('/courses/:id/description',wrap(c.getDescription));
+router.get('/instructors',auth,wrap(c.listInstructors)); router.post('/instructors',auth,wrap(c.createInstructor));
+router.post('/enrollments',auth,wrap(c.createEnrollment)); router.patch('/enrollments/:id/complete',auth,wrap(c.completeEnrollment)); router.get('/enrollments',auth,wrap(c.listEnrollments));
+router.post('/webhooks/payment',wrap(paymentWebhook));
+export default router;
