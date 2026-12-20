@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 const { Schema, model } = mongoose;
-const base = { timestamps: { createdAt: 'created_at', updatedAt: false }, versionKey: false };
+const serialize = (_doc, ret) => { ret.id = String(ret._id); delete ret._id; delete ret.__v; return ret; };
+const base = { timestamps: { createdAt: 'created_at', updatedAt: false }, versionKey: false, toJSON: { virtuals: true, transform: serialize }, toObject: { virtuals: true, transform: serialize } };
 
 export const Student = model('Student', new Schema({
   name: { type: String, required: true, trim: true },
